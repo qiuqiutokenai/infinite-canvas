@@ -7,15 +7,10 @@ export type ChannelSponsor = {
     logo: string;
 };
 
+// 接入点与 CC Switch 文档中的网关一致：https://docs.qiuqiutoken.net/clients/cc-switch/
 export const channelSponsors: ChannelSponsor[] = [
-    { id: "kunrouai", name: "坤肉AI", description: "AI 视觉创作与 API 开放平台", baseUrl: "https://api.kunrouai.com", website: "https://kunrouai.com/?utm_source=infinite-canvas", logo: "/sponsors/kunrouai.svg" },
-    { id: "apimart", name: "APIMart", description: "低价图片、视频生成 API", baseUrl: "https://api.apimart.ai", website: "https://go.apimart.ai/gh-infinite-canvas", logo: "/sponsors/apimart.png" },
-    { id: "atlascloud", name: "Atlas Cloud", description: "全模态 AI 推理平台", baseUrl: "https://api.atlascloud.ai", website: "https://www.atlascloud.ai/zh?utm_source=github&utm_medium=link&utm_campaign=infinite-canvas", logo: "/sponsors/atlascloud.svg" },
-    { id: "metaso", name: "秘塔科技", description: "MiniMax H3 视频生成 API", baseUrl: "https://metaso.cn/api", website: "https://metaso.cn/minimax-h3/?s=inf", logo: "/sponsors/metaso.jpg" },
-    { id: "88api", name: "88API", description: "无限画布深度优化分支", baseUrl: "https://88api.ai", website: "https://88api.ai/sign-up?aff=zbs9", logo: "/sponsors/88api.png" },
-    { id: "infistar", name: "Infistar.ai 无限星河", description: "全能多模态 API", baseUrl: "https://www.infistar.cc", website: "https://www.infistar.cc/register?aff=4X3V9NA9&ref_source=link", logo: "/sponsors/infistar.png" },
-    { id: "compshare", name: "优云智算", description: "H3 视频生成 API", baseUrl: "https://api.modelverse.cn", website: "https://www.compshare.cn/video-studio?ytag=GPU_YY_YX_git_infinite-canvas", logo: "/sponsors/compshare.svg" },
-    { id: "packycode", name: "PackyCode", description: "稳定高效的 API 中转服务", baseUrl: "https://www.packyapi.com", website: "https://www.packyapi.com/register?aff=34VV", logo: "/sponsors/packycode.png" },
-    { id: "klong", name: "Klong", description: "AI API 中转服务", baseUrl: "https://api.klong.lat", website: "https://api.klong.lat", logo: "/sponsors/klong.png" },
-    { id: "heyroute", name: "HeyRoute", description: "全能多模态 API 服务商", baseUrl: "https://heyroute.ai", website: "https://heyroute.ai/basketikun", logo: "/sponsors/heyroute.svg" },
+    { id: "qiuqiu-direct", name: "球球Token 直连", description: "优先级 1 · 直连服务器", baseUrl: "https://api.qiuqiutoken.net", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
+    { id: "qiuqiu-cdn", name: "球球Token CDN", description: "优先级 2 · CDN，最稳定", baseUrl: "https://api2.qiuqiutoken.net", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
+    { id: "qiuqiu-bgp", name: "球球Token 中国BGP", description: "优先级 3 · 中国 BGP 中转", baseUrl: "https://api.qiuqiutoken.jiawuyu.com", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
+    { id: "qiuqiu-bgp-cdn", name: "球球Token 国内BGP CDN", description: "优先级 4 · 国内 BGP 中转 CDN", baseUrl: "https://api2.qiuqiutoken.jiawuyu.com", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
 ];

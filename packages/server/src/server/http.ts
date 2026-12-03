@@ -19,15 +19,22 @@ import { logger } from "../utils/logger.js";
 import { createCanvasMcpServer } from "./mcp.js";
 import { canvasToolError } from "@infinite-canvas/shared/canvas/tools/errors";
 
+function allowsPage(origin: string | undefined, host: string | undefined, site: string | string[] | undefined) {
+    const fetchSite = Array.isArray(site) ? site[0] : site;
+    if (fetchSite === "same-origin" || fetchSite === "none") return true;
+    if (!origin) return true;
+    if (!host) return false;
+    try { return new URL(origin).host === host; } catch { return false; }
+}
+
 export function createCanvasHttpApp(config: ServerConfig, session: CanvasSession, options?: { storage: FsStorage; tasks?: ModelTasks; web?: RequestHandler; plugins?: PluginManager }) {
     const app = express();
     app.disable("x-powered-by");
     app.use((req, res, next) => {
-        if (!["127.0.0.1", "localhost", "[::1]"].includes(req.hostname)) return void res.sendStatus(403);
         res.setHeader("Cache-Control", "no-store");
         res.setHeader("X-Content-Type-Options", "nosniff");
         const origin = req.headers.origin;
-        const sameOrigin = !origin || origin === `http://${req.headers.host}`;
+        const sameOrigin = allowsPage(origin, req.headers.host, req.headers["sec-fetch-site"]);
         const storageRequest = /^\/api\/(?:archive|storage|storage-inspection|assets|models|channels|network|workspace-config|plugins)(?:\/|$)/i.test(req.path);
         if (storageRequest && !sameOrigin) return void res.sendStatus(403);
         res.setHeader("Vary", "Origin");
@@ -101,8 +108,8 @@ export function mountEventSockets(http: Server, session: CanvasSession, storage:
     http.on("upgrade", (req, socket, head) => {
         const url = new URL(req.url!, "http://127.0.0.1");
         if (url.pathname !== "/events" && url.pathname !== "/api/storage/events") return;
-        // WebSocket 不受浏览器跨域限制，必须只接受本机地址和同源页面。
-        if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(`http://${req.headers.host}`).hostname) || req.headers.origin !== `http://${req.headers.host}`) return void socket.destroy();
+        // WebSocket 不受浏览器跨域限制，只接受同源页面。
+        if (!allowsPage(req.headers.origin, req.headers.host, req.headers["sec-fetch-site"])) return void socket.destroy();
         sockets.handleUpgrade(req, socket, head, (client) => {
             if (url.pathname === "/api/storage/events") return watchStorage(client, storage);
             const clientId = url.searchParams.get("clientId");

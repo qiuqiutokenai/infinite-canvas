@@ -19,7 +19,7 @@ export async function startLocalServer(options: { dataDirectory: string; web: Lo
     const storage = await FsStorage.open(options.dataDirectory);
     const plugins = new PluginManager(storage, options.skipThirdPartyPlugins);
     let tasks: ModelTasks | undefined;
-    const config: ServerConfig = { url: `http://127.0.0.1:${options.port}`, mcp: options.mcp };
+    const config: ServerConfig = { url: `http://0.0.0.0:${options.port}`, mcp: options.mcp };
     const http = createServer();
     let web: WebHost | undefined;
     let stopping: Promise<void> | undefined;
@@ -50,9 +50,9 @@ export async function startLocalServer(options: { dataDirectory: string; web: Lo
         mountEventSockets(http, session, storage);
         await new Promise<void>((resolve, reject) => {
             http.once("error", reject);
-            http.listen(options.port, "127.0.0.1", () => { http.off("error", reject); resolve(); });
+            http.listen(options.port, "0.0.0.0", () => { http.off("error", reject); resolve(); });
         });
-        config.url = `http://127.0.0.1:${(http.address() as { port: number }).port}`;
+        config.url = `http://0.0.0.0:${(http.address() as { port: number }).port}`;
     } catch (error) {
         try { await close(); } finally { throw error; }
     }

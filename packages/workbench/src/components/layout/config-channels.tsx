@@ -39,7 +39,7 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
         if (!selectedChannel) return;
         const current = useConfigStore.getState().config.channels.find((channel) => channel.id === selectedChannel.id) ?? selectedChannel;
         updateChannel({ ...current, name: sponsor.name, baseUrl: sponsor.baseUrl });
-        toast.success(`当前已切换到「${sponsor.name}」赞助商渠道`, { ...workbenchMessageOptions.success, id: "channel-sponsor" });
+        toast.success(`当前已切换到「${sponsor.name}」接入点`, { ...workbenchMessageOptions.success, id: "channel-sponsor" });
     };
     const addGroup = (channel: ModelChannel) => {
         const group = createModelGroup({ name: `分组 ${channel.groups.length + 1}` });
@@ -129,7 +129,7 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
 function ChannelSponsorPicker({ onPick }: { onPick: (sponsor: ChannelSponsor) => void }) {
     return <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 items-center justify-between gap-4">
-            <h2 className="m-0 shrink-0 text-sm font-semibold">赞助商渠道</h2>
+            <h2 className="m-0 shrink-0 text-sm font-semibold">球球 Token 接入点</h2>
             <p className="m-0 min-w-0 truncate text-right text-xs text-(--channel-secondary)">选择后自动填写渠道名称和服务地址；也可在上方手动填写地址，填写 API Key 后拉取模型列表。</p>
         </div>
         <div className="thin-scrollbar mt-4 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2">

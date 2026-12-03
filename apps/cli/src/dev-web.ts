@@ -6,7 +6,7 @@ export async function createDevWeb(http: Server): Promise<WebHost> {
     const { createServer } = await import("vite");
     const vite = await createServer({
         configFile: fileURLToPath(new URL("../ui/vite.config.ts", import.meta.url)),
-        server: { middlewareMode: true, hmr: { server: http } },
+        server: { middlewareMode: true, allowedHosts: true, hmr: { server: http } },
         appType: "spa",
     });
     return { middleware: vite.middlewares, close: () => vite.close() };

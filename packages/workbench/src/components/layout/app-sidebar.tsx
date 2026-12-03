@@ -78,7 +78,7 @@ export function AppSidebar({ items, brand, collapsed = false, onToggle }: Pick<P
     return <>
     <motion.aside
         initial={false}
-        animate={{ width: collapsed ? 64 : 220 }}
+        animate={{ width: collapsed ? 64 : 320 }}
         transition={{ duration: SIDEBAR_MOTION_SECONDS, ease: SIDEBAR_EASE }}
         className="flex shrink-0 flex-col overflow-hidden border-r border-border bg-foreground/[0.025]"
     >
@@ -99,7 +99,7 @@ export function AppSidebar({ items, brand, collapsed = false, onToggle }: Pick<P
                 {item.label}
             </Link>)}
         </nav>
-        <div className={cn("thin-scrollbar mt-1 min-h-0 w-[220px] flex-1 overflow-y-auto px-2 pb-3 transition-opacity", collapsed ? "invisible pointer-events-none opacity-0" : "visible opacity-100 duration-150 delay-100")}
+        <div className={cn("thin-scrollbar mt-1 min-h-0 w-[320px] flex-1 overflow-y-auto px-2 pb-3 transition-opacity", collapsed ? "invisible pointer-events-none opacity-0" : "visible opacity-100 duration-150 delay-100")}
             inert={collapsed} aria-hidden={collapsed || undefined}>
             <Section title="创作对话" allTo="/create/history" createTo="/create" createLabel="进入创作">
                 {!hydrated ? <Empty>加载中…</Empty> : sessions.length ? sessions.slice(0, RECENT_LIMIT).map((session) => <div key={session.id} className="group relative">
