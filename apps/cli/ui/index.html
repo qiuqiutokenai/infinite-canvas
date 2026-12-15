@@ -3,9 +3,9 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="球球token - 无限画布" />
-        <link rel="icon" type="image/png" href="/logo.png" />
-        <title>球球token - 无限画布</title>
+        <meta name="description" content="无限画布" />
+        <link rel="icon" href="/logo.png" />
+        <title>无限画布</title>
         <script>
             try {
                 var s = JSON.parse(localStorage.getItem("infinite-canvas:theme_store") || "{}");
@@ -17,6 +17,31 @@
     </head>
     <body class="bg-background text-foreground antialiased">
         <div id="root"></div>
+        <script src="/config.js"></script>
+        <script>
+            function brandAsset(value) {
+                value = (value || "").trim();
+                if (value.charAt(0) === "/" && value.charAt(1) !== "/" && value.indexOf("\\") < 0 && value.indexOf("..") < 0) return value;
+                try {
+                    var url = new URL(value);
+                    if (url.protocol === "http:" || url.protocol === "https:") return value;
+                } catch (err) {}
+                return "";
+            }
+            try {
+                var config = window.__RUNTIME_CONFIG__ || {};
+                var title = (config.APP_TITLE || "").trim();
+                var description = (config.APP_DESCRIPTION || "").trim() || title;
+                if (title) document.title = title;
+                if (description) {
+                    var meta = document.querySelector('meta[name="description"]');
+                    if (meta) meta.setAttribute("content", description);
+                }
+                var icon = brandAsset(config.APP_ICON) || brandAsset(config.APP_LOGO);
+                var link = document.querySelector('link[rel="icon"]');
+                if (icon && link) link.href = icon;
+            } catch (e) {}
+        </script>
         <script type="module" src="/src/main.tsx"></script>
     </body>
 </html>

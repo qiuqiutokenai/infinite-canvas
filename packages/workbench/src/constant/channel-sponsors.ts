@@ -1,3 +1,5 @@
+import { readRuntimeValue } from "@workbench/constant/runtime-config";
+
 export type ChannelSponsor = {
     id: string;
     name: string;
@@ -7,10 +9,51 @@ export type ChannelSponsor = {
     logo: string;
 };
 
-// 接入点与 CC Switch 文档中的网关一致：https://docs.qiuqiutoken.net/clients/cc-switch/
-export const channelSponsors: ChannelSponsor[] = [
-    { id: "qiuqiu-direct", name: "球球Token 直连", description: "优先级 1 · 直连服务器", baseUrl: "https://api.qiuqiutoken.net", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
-    { id: "qiuqiu-cdn", name: "球球Token CDN", description: "优先级 2 · CDN，最稳定", baseUrl: "https://api2.qiuqiutoken.net", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
-    { id: "qiuqiu-bgp", name: "球球Token 中国BGP", description: "优先级 3 · 中国 BGP 中转", baseUrl: "https://api.qiuqiutoken.jiawuyu.com", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
-    { id: "qiuqiu-bgp-cdn", name: "球球Token 国内BGP CDN", description: "优先级 4 · 国内 BGP 中转 CDN", baseUrl: "https://api2.qiuqiutoken.jiawuyu.com", website: "https://qiuqiutoken.net/", logo: "/sponsors/qiuqiutoken.png" },
-];
+function text(value: unknown) {
+    return typeof value === "string" ? value.trim() : "";
+}
+
+function httpUrl(value: string) {
+    try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:" ? value : "";
+    } catch {
+        return "";
+    }
+}
+
+function logoUrl(value: string) {
+    if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") && !value.includes("..")) return value;
+    return httpUrl(value);
+}
+
+function parseSponsors(raw: string): ChannelSponsor[] {
+    if (!raw) return [];
+    let data: unknown;
+    try {
+        data = JSON.parse(raw);
+    } catch {
+        console.error("[channels] CHANNEL_SPONSORS 不是合法 JSON");
+        return [];
+    }
+    if (!Array.isArray(data)) return [];
+    const sponsors: ChannelSponsor[] = [];
+    for (const item of data) {
+        if (!item || typeof item !== "object") continue;
+        const row = item as Record<string, unknown>;
+        const name = text(row.name);
+        const baseUrl = httpUrl(text(row.baseUrl));
+        if (!name || !baseUrl) continue;
+        sponsors.push({
+            id: text(row.id) || baseUrl,
+            name,
+            description: text(row.description),
+            baseUrl,
+            website: httpUrl(text(row.website)),
+            logo: logoUrl(text(row.logo)),
+        });
+    }
+    return sponsors;
+}
+
+export const channelSponsors = parseSponsors(readRuntimeValue("CHANNEL_SPONSORS", import.meta.env.VITE_CHANNEL_SPONSORS));

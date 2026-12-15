@@ -1,3 +1,3 @@
-// Runtime configuration regenerated from environment variables by docker-entrypoint.sh at container startup.
-// Local development and deployments without the entrypoint use these empty defaults, leaving analytics disabled.
+// Fallback before the dev server, image build, or container entrypoint replaces this file.
+// Empty values leave analytics disabled and let the page use its built-in title.
 window.__RUNTIME_CONFIG__ = window.__RUNTIME_CONFIG__ || {};

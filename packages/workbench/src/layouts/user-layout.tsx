@@ -20,12 +20,13 @@ import { getPluginContributions } from "@workbench/lib/plugins/runtime";
 import { createLayoutViewScope, getSelectedLayout } from "@workbench/lib/plugins/layout";
 import { resolveNavigation } from "@workbench/lib/plugins/navigation";
 import { workspaceBinding } from "@workbench/lib/plugins/registry";
+import { appDescription, appLogo, appTitle } from "@workbench/constant/runtime-config";
 import { usePluginStore } from "@workbench/stores/use-plugin-store";
 import { usePluginViewScope } from "@workbench/hooks/use-plugin-view-scope";
 
-const brand = <Link to="/" className="inline-flex min-w-0 max-w-full items-center gap-2 text-base font-medium tracking-tight" title="球球token - 无限画布">
-    <img src="/logo.png" alt="" className="size-6 shrink-0 object-contain" />
-    <span className="truncate">球球token - 无限画布</span>
+const brand = <Link to="/" className="inline-flex min-w-0 max-w-full items-center gap-2 text-base font-medium tracking-tight" title={appTitle}>
+    <img src={appLogo} alt="" className="size-6 shrink-0 object-contain" />
+    <span className="truncate">{appTitle}</span>
 </Link>;
 
 type NavigationEntry = Omit<PluginLayoutProps["items"][number], "label"> & {
@@ -60,6 +61,10 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     usePluginStore((state) => state.revision);
     usePluginStore((state) => state.layoutSelection);
     const viewId = useId();
+    useEffect(() => {
+        document.title = appTitle;
+        document.querySelector('meta[name="description"]')?.setAttribute("content", appDescription);
+    }, []);
     const binding = usePluginViewScope(`navigation:${viewId}`);
     const layout = getSelectedLayout();
     const catalog: NavigationEntry[] = tools.map(({ slug, label, icon: Icon }) => ({

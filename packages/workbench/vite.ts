@@ -12,6 +12,71 @@ import { tsImport } from "tsx/esm/api";
 import { parseChangelog } from "./src/lib/release";
 
 const workbenchDir = dirname(fileURLToPath(import.meta.url));
+const brandKeys = ["APP_TITLE", "APP_DESCRIPTION", "APP_ICON", "APP_LOGO", "CHANNEL_SPONSOR_TITLE", "CHANNEL_SPONSORS"] as const;
+
+function brandFileValues() {
+    const values = new Map<string, string>();
+    let text = "";
+    try { text = readFileSync(resolve(workbenchDir, "../../brand.env"), "utf8"); }
+    catch { return values; }
+    for (const line of text.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const index = trimmed.indexOf("=");
+        if (index <= 0) continue;
+        values.set(trimmed.slice(0, index).trim(), trimmed.slice(index + 1).trim());
+    }
+    return values;
+}
+
+function brandValue(key: typeof brandKeys[number], file = brandFileValues()) {
+    return process.env[key]?.trim() || process.env[`VITE_${key}`]?.trim() || file.get(key) || "";
+}
+
+function applyBrandEnv() {
+    const file = brandFileValues();
+    for (const key of brandKeys) {
+        const viteKey = `VITE_${key}`;
+        if (process.env[viteKey]?.trim()) continue;
+        const value = brandValue(key, file);
+        if (value) process.env[viteKey] = value;
+    }
+}
+
+function runtimeConfigScript() {
+    const file = brandFileValues();
+    const id = (name: string) => (process.env[name] ?? "").replace(/[^A-Za-z0-9-]/g, "");
+    return `window.__RUNTIME_CONFIG__ = ${JSON.stringify({
+        ANALYTICS_GA4_ID: id("ANALYTICS_GA4_ID"),
+        ANALYTICS_BAIDU_ID: id("ANALYTICS_BAIDU_ID"),
+        APP_TITLE: brandValue("APP_TITLE", file),
+        APP_DESCRIPTION: brandValue("APP_DESCRIPTION", file),
+        APP_ICON: brandValue("APP_ICON", file),
+        APP_LOGO: brandValue("APP_LOGO", file),
+        CHANNEL_SPONSOR_TITLE: brandValue("CHANNEL_SPONSOR_TITLE", file),
+        CHANNEL_SPONSORS: brandValue("CHANNEL_SPONSORS", file),
+    })};\n`;
+}
+
+function brandRuntimePlugin(): Plugin {
+    return {
+        name: "brand-runtime-config",
+        configureServer(server) {
+            server.middlewares.use((req, res, next) => {
+                const path = req.url?.split("?")[0] ?? "";
+                const base = server.config.base;
+                const rooted = `${base}config.js`.replace(/\/{2,}/g, "/");
+                if (path !== "/config.js" && path !== rooted) return next();
+                res.setHeader("Content-Type", "application/javascript");
+                res.setHeader("Cache-Control", "no-store");
+                res.end(runtimeConfigScript());
+            });
+        },
+        generateBundle() {
+            this.emitFile({ type: "asset", fileName: "config.js", source: runtimeConfigScript() });
+        },
+    };
+}
 const localVersion = readFileSync(resolve(workbenchDir, "../../VERSION"), "utf8").trim() || "dev";
 const localChangelog = readFileSync(resolve(workbenchDir, "../../CHANGELOG.md"), "utf8");
 
@@ -59,6 +124,7 @@ function localPluginsManifest(): Plugin {
 }
 
 export function workbenchViteConfig(rootUrl: URL) {
+    applyBrandEnv();
     const root = fileURLToPath(rootUrl);
     return defineConfig({
         root,
@@ -67,7 +133,7 @@ export function workbenchViteConfig(rootUrl: URL) {
         base: process.env.VITE_BASE || "/",
         // 按实际请求转换，避免停止服务时等待已被取消的后台预转换。
         server: { preTransformRequests: false },
-        plugins: [react(), localPluginsManifest()],
+        plugins: [react(), localPluginsManifest(), brandRuntimePlugin()],
         resolve: {
             dedupe: ["react", "react-dom"],
             alias: {

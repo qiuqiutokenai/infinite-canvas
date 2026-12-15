@@ -53,6 +53,48 @@ docker compose -f docker-compose.local.yml up -d --build
 
 主应用镜像只托管静态页面。画布、素材、生成记录和 API Key 保存在访问者的浏览器；提示词库由浏览器直连拉取，不需要挂载数据目录。
 
+## 站点标题与渠道接入点
+
+页面标题、说明、标签图标、左上角图标和新建渠道时的接入点都不写在代码里。仓库根目录的 `brand.env` 是当前站点的默认值，`docker-compose.yml` 会把它注入容器。修改后重启容器即可生效，不需要重新构建镜像。
+
+同一名字的环境变量会覆盖 `brand.env`。自定义构建时使用对应的 `VITE_` 变量，优先级低于容器运行时的环境变量。都没有配置时，标题是「无限画布」，新建渠道不展示接入点卡片。
+
+| 变量 | 构建时变量 | 说明 |
+| --- | --- | --- |
+| `APP_TITLE` | `VITE_APP_TITLE` | 浏览器标题和侧栏品牌 |
+| `APP_DESCRIPTION` | `VITE_APP_DESCRIPTION` | 页面说明，缺省与标题相同 |
+| `APP_ICON` | `VITE_APP_ICON` | 浏览器标签图标。站内路径（以 `/` 开头）或 `http(s)` 图片地址。只填 `APP_LOGO` 时标签图标沿用它 |
+| `APP_LOGO` | `VITE_APP_LOGO` | 首页左上角品牌图标，地址规则与 `APP_ICON` 相同。都不填时使用 `/logo.png` |
+| `CHANNEL_SPONSOR_TITLE` | `VITE_CHANNEL_SPONSOR_TITLE` | 接入点区域标题，缺省为「接入点」 |
+| `CHANNEL_SPONSORS` | `VITE_CHANNEL_SPONSORS` | JSON 数组。每项需要 `name` 和 `http(s)` 的 `baseUrl`，可选 `id`、`description`、`website`、`logo`。`logo` 可以是以 `/` 开头的站内路径，或 `http(s)` 图片地址 |
+
+当前仓库的默认值如下，与根目录 `brand.env` 一致：
+
+```bash
+APP_TITLE=球球token - 无限画布
+APP_DESCRIPTION=球球token - 无限画布
+APP_ICON=/logo.png
+APP_LOGO=/logo.png
+CHANNEL_SPONSOR_TITLE=球球 Token 接入点
+CHANNEL_SPONSORS=[{"id":"qiuqiu-direct","name":"球球Token 直连","description":"优先级 1 · 直连服务器","baseUrl":"https://api.qiuqiutoken.net","website":"https://qiuqiutoken.net/","logo":"/sponsors/qiuqiutoken.png"},{"id":"qiuqiu-cdn","name":"球球Token CDN","description":"优先级 2 · CDN，最稳定","baseUrl":"https://api2.qiuqiutoken.net","website":"https://qiuqiutoken.net/","logo":"/sponsors/qiuqiutoken.png"},{"id":"qiuqiu-bgp","name":"球球Token 中国BGP","description":"优先级 3 · 中国 BGP 中转","baseUrl":"https://api.qiuqiutoken.jiawuyu.com","website":"https://qiuqiutoken.net/","logo":"/sponsors/qiuqiutoken.png"},{"id":"qiuqiu-bgp-cdn","name":"球球Token 国内BGP CDN","description":"优先级 4 · 国内 BGP 中转 CDN","baseUrl":"https://api2.qiuqiutoken.jiawuyu.com","website":"https://qiuqiutoken.net/","logo":"/sponsors/qiuqiutoken.png"}]
+```
+
+| 名称 | 说明 | 服务地址 |
+| --- | --- | --- |
+| 球球Token 直连 | 优先级 1 · 直连服务器 | `https://api.qiuqiutoken.net` |
+| 球球Token CDN | 优先级 2 · CDN，最稳定 | `https://api2.qiuqiutoken.net` |
+| 球球Token 中国BGP | 优先级 3 · 中国 BGP 中转 | `https://api.qiuqiutoken.jiawuyu.com` |
+| 球球Token 国内BGP CDN | 优先级 4 · 国内 BGP 中转 CDN | `https://api2.qiuqiutoken.jiawuyu.com` |
+
+四项网站都是 `https://qiuqiutoken.net/`，图标都是 `/sponsors/qiuqiutoken.png`。
+
+```bash
+docker run -d -p 3000:3000 \
+  --env-file brand.env \
+  -e APP_TITLE=我的画布 \
+  ghcr.io/qiuqiutokenai/infinite-canvas:latest
+```
+
 ## 统计分析（可选）
 
 项目**默认不接入任何统计**：不设置下列环境变量时，页面不会加载任何统计脚本，也不会发送任何外部请求。你在自己的部署上想查看流量时，设置对应环境变量即可，无需修改代码或重新构建镜像——镜像启动时会据此生成运行期配置。
