@@ -1,3 +1,4 @@
+import "@infinite-canvas/workbench/startup/secure-context";
 import { startBrowser } from "@infinite-canvas/workbench/startup/browser";
 
 void startBrowser().then(() => import("./bootstrap")).catch((error) => {
