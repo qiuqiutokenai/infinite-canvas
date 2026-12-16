@@ -3,19 +3,38 @@ import { createCallScriptSource } from "./template.js";
 import { createVideoProtocolScript } from "./video-template.js";
 
 // xAI 图片编辑使用 JSON；不能复用 Images 脚本的 multipart/form-data。
-const imageScript: CallScript = {
-    id: "grok-image",
-    name: "Grok 协议生图",
-    description: "生图：POST /v1/images/generations\n编辑：POST /v1/images/edits\n支持单图、多图参考；质量选自动、低或中。",
-    logo: "/icons/grok.svg",
-    invertInDark: true,
-    capability: "image",
-    source: createCallScriptSource("image", String.raw`const { model, prompt, images, options, utils } = params;
+function grokImageScript(format: "url" | "b64_json"): CallScript {
+    const base64 = format === "b64_json";
+    const finish = base64
+        ? `const outputs = [];
+for (const item of result.data) {
+    if (typeof item.b64_json !== "string" || !item.b64_json) {
+        throw new Error("image request failed");
+    }
+    // xAI 的 b64_json 多为 JPEG，以 /9j/ 开头；标成 PNG 后页面无法解码。
+    let mime = "image/png";
+    if (item.b64_json.startsWith("/9j/")) {
+        mime = "image/jpeg";
+    }
+    outputs.push("data:" + mime + ";base64," + item.b64_json);
+}
+return outputs;`
+        : `return result.data.map(({ url }) => ({ url }));`;
+    return {
+        id: base64 ? "grok-image-b64" : "grok-image",
+        name: base64 ? "Grok 协议生图 Base64" : "Grok 协议生图",
+        description: base64
+            ? "生图：POST /v1/images/generations\n编辑：POST /v1/images/edits\n支持单图、多图参考；质量选自动、低或中。返回 b64_json，避免图片地址跨域。"
+            : "生图：POST /v1/images/generations\n编辑：POST /v1/images/edits\n支持单图、多图参考；质量选自动、低或中。返回图片 URL。",
+        logo: "/icons/grok.svg",
+        invertInDark: true,
+        capability: "image",
+        source: createCallScriptSource("image", String.raw`const { model, prompt, images, options, utils } = params;
 const data = {
     model,
     prompt,
     n: options.count,
-    response_format: "url",
+    response_format: "${format}",
 };
 if (options.ratio) {
     data.aspect_ratio = options.ratio;
@@ -47,10 +66,14 @@ const result = await utils.http.post(
 if (result.error) {
     throw new Error("image request failed");
 }
-return result.data.map(({ url }) => ({ url }));`),
-};
+${finish}`),
+    };
+}
 
-export const xaiScripts: CallScript[] = [imageScript, createVideoProtocolScript(
+const imageScript = grokImageScript("url");
+const imageBase64Script = grokImageScript("b64_json");
+
+export const xaiScripts: CallScript[] = [imageScript, imageBase64Script, createVideoProtocolScript(
     "grok-video-generations",
     "Grok 协议视频",
     "/v1/videos",

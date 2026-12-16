@@ -199,6 +199,73 @@ const fixtures: Fixture[] = [
         ],
     },
     {
+        id: "grok-image-b64",
+        cases: [
+            {
+                name: "官方文生图字段与 JPEG / PNG Base64",
+                input: { model: "grok-imagine-image-2.0", options: { count: 2, resolution: "2K", quality: "medium" } },
+                steps: [{
+                    method: "post", url: root + "/v1/images/generations", headers: bearer,
+                    data: { model: "grok-imagine-image-2.0", prompt: "测试提示词", n: 2, response_format: "b64_json", aspect_ratio: "1:1", resolution: "2k", quality: "medium" },
+                    response: {
+                        created: 1797413567,
+                        data: [{ b64_json: "/9j/AA==" }, { b64_json: "iVBOR" }],
+                        usage: { cost_in_usd_ticks: 400000000 },
+                    },
+                }],
+                result: ["data:image/jpeg;base64,/9j/AA==", "data:image/png;base64,iVBOR"],
+            },
+            {
+                name: "自动设置省略尺寸和质量，不发送 Images 专属字段",
+                input: { model: "grok-imagine-image-2.0", options: { ratio: undefined, resolution: undefined, quality: undefined } },
+                steps: [{
+                    method: "post", url: root + "/v1/images/generations", headers: bearer,
+                    data: { model: "grok-imagine-image-2.0", prompt: "测试提示词", n: 1, response_format: "b64_json" },
+                    response: { data: [{ b64_json: "/9j/AA==" }] },
+                }],
+                result: ["data:image/jpeg;base64,/9j/AA=="],
+            },
+            ...[imageUrl, "blob:image"].map((source): Case => ({
+                name: "单图 JSON 编辑：" + (source === imageUrl ? "保留公开链接" : "本地图片转 Base64"),
+                input: { model: "grok-imagine-image-2.0", images: [source], options: { quality: "low" } },
+                steps: [{
+                    method: "post", url: root + "/v1/images/edits", headers: bearer,
+                    data: {
+                        model: "grok-imagine-image-2.0", prompt: "测试提示词", n: 1, response_format: "b64_json",
+                        aspect_ratio: "1:1", resolution: "1k", quality: "low",
+                        image: { type: "image_url", url: source === imageUrl ? imageUrl : imageData },
+                    },
+                    response: { data: [{ b64_json: "/9j/AA==" }] },
+                }],
+                result: ["data:image/jpeg;base64,/9j/AA=="],
+            })),
+            {
+                name: "多图 JSON 编辑使用 images，保持图片顺序与 data URL",
+                input: { model: "grok-imagine-image-2.0", images: [imageData, lastImageUrl], options: { quality: undefined } },
+                steps: [{
+                    method: "post", url: root + "/v1/images/edits", headers: bearer,
+                    data: {
+                        model: "grok-imagine-image-2.0", prompt: "测试提示词", n: 1, response_format: "b64_json",
+                        aspect_ratio: "1:1", resolution: "1k",
+                        images: [{ type: "image_url", url: imageData }, { type: "image_url", url: lastImageUrl }],
+                    },
+                    response: { data: [{ b64_json: "iVBOR" }] },
+                }],
+                result: ["data:image/png;base64,iVBOR"],
+            },
+            {
+                name: "响应没有 b64_json 时不返回成功结果",
+                input: { model: "grok-imagine-image-2.0" },
+                steps: [{
+                    method: "post", url: root + "/v1/images/generations", headers: bearer,
+                    data: { model: "grok-imagine-image-2.0", prompt: "测试提示词", n: 1, response_format: "b64_json", aspect_ratio: "1:1", resolution: "1k", quality: "high" },
+                    response: { data: [{ url: imageUrl }] },
+                }],
+                error: /image request failed/,
+            },
+        ],
+    },
+    {
         id: "openai-image",
         cases: [{
             name: "文生图字段与 Base64 结果",

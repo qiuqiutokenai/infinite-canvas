@@ -50,15 +50,18 @@ Chat Completions 音频需使用支持音频输出的模型。脚本请求 `moda
 
 ## 使用 Grok
 
-渠道地址填写 `https://api.x.ai`（也可带 `/v1`），密钥填写 xAI API Key，模型列表格式选择 OpenAI。新增 Grok 图片或视频模型后，会预选对应 Grok 调用方式；已有模型的手工选择保持原样，可在「调用方式」中更换。
+渠道地址填写 `https://api.x.ai`（也可带 `/v1`），密钥填写 xAI API Key，模型列表格式选择 OpenAI。新增 Grok 图片模型预选「Grok 协议生图 Base64」，视频模型预选「Grok 协议视频」；已有模型的手工选择保持原样，可在「调用方式」中更换。
 
 | 用途 | 模型示例 | 调用方式 |
 | --- | --- | --- |
-| 文生图、单图与多图编辑 | `grok-imagine-image-2.0` | Grok 协议生图 |
+| 文生图、单图与多图编辑 | `grok-imagine-image-2.0` | Grok 协议生图 Base64 |
+| 同上，但结果是图片地址 | `grok-imagine-image-2.0` | Grok 协议生图 |
 | 文生视频、图生视频 | `grok-imagine-video-1.5`、`grok-imagine-video-1.5-lite` | Grok 协议视频 |
 | 首尾帧、多图参考视频 | `grok-imagine-video-1.5` | Grok 协议视频 |
 
-生图使用 `POST /v1/images/generations`，有参考图时使用 `POST /v1/images/edits`，两者均提交 JSON。单图编辑使用 `image`，多图编辑使用 `images`；公开链接和 data URL 保留原值，本地图片转为 Base64。脚本同步接收图片 URL，再交给应用现有图片保存流程。不会提交通用 Images 的 `size`、`output_format` 或透明背景字段。
+生图使用 `POST /v1/images/generations`，有参考图时使用 `POST /v1/images/edits`，两者均提交 JSON。单图编辑使用 `image`，多图编辑使用 `images`；公开链接和 data URL 保留原值，本地图片转为 Base64。不会提交通用 Images 的 `size`、`output_format` 或透明背景字段。
+
+「Grok 协议生图」提交 `response_format: "url"`，再由应用下载返回的图片地址。xAI 的图片地址在浏览器里跨域，纯 Web 往往打不开。「Grok 协议生图 Base64」提交 `response_format: "b64_json"`，直接读取 `data[].b64_json`。内容以 `/9j/` 开头时按 JPEG 保存，其余按 PNG。本地模式若仍想用图片地址，可改回「Grok 协议生图」。
 
 图片设置建议选 1K 或 2K、质量自动/低/中；`quality` 仅用于支持它的 `grok-imagine-image-2.0`。生成数量为 1–10，编辑最多使用 5 张参考图。比例与分辨率分别提交为 `aspect_ratio` 和小写 `resolution`，不静默降低用户选择的档位或截断参考图；其他设置是否支持由所选模型决定。依据：[图片生成](https://docs.x.ai/developers/model-capabilities/images/generation)、[图片编辑](https://docs.x.ai/developers/model-capabilities/images/editing)、[多图编辑](https://docs.x.ai/developers/model-capabilities/images/multi-image-editing)和[图片 REST 文档](https://docs.x.ai/developers/rest-api-reference/inference/images)。
 
